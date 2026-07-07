@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบยืม-คืนพัสดุ (Studio Vault)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-color: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #1F2937;
+            --text-light: #6B7280;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --border: #E5E7EB;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background-color: var(--card-bg); border-right: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; }
+        .brand { font-size: 1.5rem; font-weight: 600; color: var(--primary); margin-bottom: 2rem; display: flex; align-items: center; gap: 10px; }
+        .nav-menu { list-style: none; }
+        .nav-item { padding: 0.75rem 1rem; margin-bottom: 0.5rem; border-radius: 8px; cursor: pointer; color: var(--text-light); transition: all 0.3s; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover, .nav-item.active { background-color: var(--primary); color: white; }
+
+        /* Main Content */
+        .main-content { flex: 1; padding: 2rem; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .search-bar { background: white; padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border); display: flex; align-items: center; width: 300px; }
+        .search-bar input { border: none; outline: none; margin-left: 10px; width: 100%; font-family: 'Prompt'; }
+
+        /* Dashboard Cards */
+        .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card { background: var(--card-bg); padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); display: flex; align-items: center; justify-content: space-between; }
+        .card-info h3 { font-size: 0.875rem; color: var(--text-light); font-weight: 500; }
+        .card-info p { font-size: 1.5rem; font-weight: 600; margin-top: 0.5rem; }
+        .card-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+
+        /* Inventory Grid */
+        .section-title { margin-bottom: 1rem; font-size: 1.25rem; font-weight: 500; }
+        .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .item-card { background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid var(--border); transition: transform 0.2s; display: flex; flex-direction: column; }
+        .item-card:hover { transform: translateY(-5px); }
+        
+        .item-img-container { width: 100%; height: 180px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;}
+        .item-img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+        .item-card:hover .item-img { transform: scale(1.05); }
+
+        .item-details { padding: 1rem; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .item-id { font-size: 0.75rem; color: var(--primary); font-weight: 600; background: #EEF2FF; padding: 2px 8px; border-radius: 12px; display: inline-block; margin-bottom: 0.5rem; }
+        .item-name { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .item-status { display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+        .status-available { background: #D1FAE5; color: #065F46; }
+        .status-borrowed { background: #FEE2E2; color: #991B1B; }
+
+        .btn { background: var(--primary); color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-family: 'Prompt'; transition: 0.3s; font-size: 0.875rem;}
+        .btn:hover { background: var(--primary-hover); }
+        .btn-disabled { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+
+        /* Table */
+        .table-container { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+        th { color: var(--text-light); font-weight: 500; }
+        .log-status-pending { color: var(--warning); font-weight: 500; }
+        .log-status-returned { color: var(--success); font-weight: 500; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal-content { background-color: #fff; padding: 2rem; border-radius: 12px; width: 400px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .modal-header { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.875rem; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 500;}
+        .form-group input { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-family: 'Prompt'; font-size: 0.875rem;}
+        .form-group input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem; }
+        .btn-outline { background: white; color: var(--text-main); border: 1px solid var(--border); }
+        .btn-outline:hover { background: var(--bg-color); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand"><i class="fa-solid fa-camera-retro"></i> Studio Vault</div>
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-pie"></i> แดชบอร์ด</li>
+            <li class="nav-item" onclick="switchTab('inventory')"><i class="fa-solid fa-box-open"></i> พัสดุทั้งหมด</li>
+            <li class="nav-item" onclick="switchTab('logs')"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติยืม-คืน</li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <div>
+                <h1 id="page-title">ภาพรวมระบบ (Dashboard)</h1>
+                <p style="color: var(--text-light); font-size: 0.875rem;">ระบบจัดการพัสดุสตูดิโอ (ทดสอบด้วย LocalStorage)</p>
+            </div>
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass" style="color: var(--text-light)"></i>
+                <input type="text" id="searchInput" placeholder="ค้นหารหัส หรือชื่อพัสดุ..." onkeyup="filterItems()">
+            </div>
+        </div>
+
+        <div id="dashboard-view">
+            <div class="dashboard-cards">
+                <div class="card">
+                    <div class="card-info">
+                        <h3>พัสดุทั้งหมดในระบบ</h3>
+                        <p id="stat-total">0 <span style="font-size: 1rem; font-weight: 400;">รายการ</span></p>
+                    </div>
+                    <div class="card-icon" style="background: #E0E7FF; color: #4F46E5;"><i class="fa-solid fa-boxes-stacked"></i></div>
+                </div>
+                <div class="card">
+                    <div class="card-info">
+                        <h3>กำลังถูกยืม</h3>
+                        <p id="stat-borrowed">0 <span style="font-size: 1rem; font-weight: 400;">รายการ</span></p>
+                    </div>
+                    <div class="card-icon" style="background: #FEF3C7; color: #D97706;"><i class="fa-solid fa-hand-holding-hand"></i></div>
+                </div>
+                <div class="card">
+                    <div class="card-info">
+                        <h3>ว่างพร้อมใช้งาน</h3>
+                        <p id="stat-available">0 <span style="font-size: 1rem; font-weight: 400;">รายการ</span></p>
+                    </div>
+                    <div class="card-icon" style="background: #D1FAE5; color: #059669;"><i class="fa-solid fa-check-circle"></i></div>
+                </div>
+            </div>
+            <h2 class="section-title">พัสดุแนะนำ</h2>
+            <div class="inventory-grid" id="featured-inventory"></div>
+        </div>
+
+        <div id="inventory-view" class="hidden">
+            <div class="inventory-grid" id="all-inventory"></div>
+        </div>
+
+        <div id="logs-view" class="hidden">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>วันที่ยืม</th>
+                            <th>รหัสพัสดุ</th>
+                            <th>รายการพัสดุ</th>
+                            <th>ผู้ยืม</th>
+                            <th>หน่วยงาน</th>
+                            <th>กำหนดคืน</th>
+                            <th>สถานะ</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="borrowModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">ทำรายการยืมพัสดุ</div>
+            <p id="modal-item-name" style="margin-bottom: 1.5rem; color: var(--primary); font-weight: 500; font-size: 1.1rem; border-bottom: 1px dashed var(--border); padding-bottom: 10px;"></p>
+            <input type="hidden" id="modal-item-id">
+            
+            <div class="form-group">
+                <label>ชื่อ-นามสกุล ผู้ยืม</label>
+                <input type="text" id="borrowerName" placeholder="เช่น นายสมชาย ใจดี" required>
+            </div>
+            <div class="form-group">
+                <label>สำนัก / กอง / ฝ่าย</label>
+                <input type="text" id="borrowerDept" placeholder="เช่น ฝ่ายประชาสัมพันธ์" required>
+            </div>
+            <div class="form-group">
+                <label>กำหนดส่งคืน</label>
+                <input type="date" id="dueDate" required>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+                <button class="btn" onclick="submitBorrow()">ยืนยันการยืม</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ฐานข้อมูลตั้งต้นพร้อมรูปภาพอุปกรณ์จริงจาก Unsplash
+        const defaultInventory = [
+            { id: 'INV-001', name: 'อุปกรณ์กันสั่นกล้อง (DJI RS 4 COMBO)', status: 'ว่าง', img: 'https://images.unsplash.com/photo-1621360841013-c76831f4fc14?auto=format&fit=crop&w=400&q=80' },
+            { id: 'INV-002', name: 'แบตกล้อง sony NP-F970 (1)', status: 'ว่าง', img: 'https://images.unsplash.com/photo-1616423640778-28d1b53229bd?auto=format&fit=crop&w=400&q=80' },
+            { id: 'INV-003', name: 'แบตกล้อง sony NP-F970 (2)', status: 'ถูกยืม', img: 'https://images.unsplash.com/photo-1616423640778-28d1b53229bd?auto=format&fit=crop&w=400&q=80' },
+            { id: 'INV-015', name: 'SOFTBOX กรองแสง GODOX SB-BW 70x100 CM.', status: 'ถูกยืม', img: 'https://images.unsplash.com/photo-1527011045974-4b53239a5a3a?auto=format&fit=crop&w=400&q=80' },
+            { id: 'INV-022', name: 'ไมโครโฟนไร้สาย (DJI MIC MINI)', status: 'ว่าง', img: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=400&q=80' },
+            { id: 'INV-025', name: 'สวิตช์ควบคุมไฟ SWITCHERS BLACKMAGIC ATEM', status: 'ว่าง', img: 'https://images.unsplash.com/photo-1598550476439-6847785fcea6?auto=format&fit=crop&w=400&q=80' }
+        ];
+
+        const defaultLogs = [
+            { logId: 1, date: '01/06/2569', id: 'INV-003', name: 'แบตกล้อง sony NP-F970 (2)', borrower: 'นายสมชาย ใจดี', dept: 'กองกลาง', due: '05/06/2569', status: 'ยังไม่คืน' },
+            { logId: 2, date: '02/06/2569', id: 'INV-015', name: 'SOFTBOX กรองแสง GODOX SB-BW', borrower: 'นางสาวเอ นามสมมติ', dept: 'ฝ่ายประชาสัมพันธ์', due: '04/06/2569', status: 'ยังไม่คืน' }
+        ];
+
+        // เคลียร์ LocalStorage ทุกครั้งที่รีเฟรช เพื่อให้เห็นข้อมูล default ที่มีรูปเสมอ (เอาคอมเมนต์บรรทัดล่างออกถ้าอยากให้เซฟถาวร)
+        localStorage.clear();
+
+        let inventory = JSON.parse(localStorage.getItem('studioInventory')) || defaultInventory;
+        let logs = JSON.parse(localStorage.getItem('studioLogs')) || defaultLogs;
+
+        function saveData() {
+            localStorage.setItem('studioInventory', JSON.stringify(inventory));
+            localStorage.setItem('studioLogs', JSON.stringify(logs));
+            renderAll();
+        }
+
+        function createItemCard(item) {
+            const isAvail = item.status === 'ว่าง';
+            const btnClass = isAvail ? 'btn' : 'btn btn-disabled';
+            const btnText = isAvail ? 'ยืมพัสดุ' : 'ถูกยืมแล้ว';
+            const btnAction = isAvail ? `onclick="openModal('${item.id}')"` : 'disabled';
+            // Fallback image ถ้าเน็ตโหลดรูปจริงไม่ขึ้น
+            const fallbackImg = "https://placehold.co/400x300/E5E7EB/6B7280?text=No+Image";
+
+            return `
+                <div class="item-card item-card-filter">
+                    <div class="item-img-container">
+                        <img src="${item.img}" alt="${item.name}" class="item-img" onerror="this.src='${fallbackImg}'">
+                    </div>
+                    <div class="item-details">
+                        <div>
+                            <span class="item-id">${item.id}</span>
+                            <h4 class="item-name" title="${item.name}">${item.name}</h4>
+                        </div>
+                        <div class="item-status">
+                            <span class="status-badge ${isAvail ? 'status-available' : 'status-borrowed'}">${item.status}</span>
+                            <button class="${btnClass}" ${btnAction}>${btnText}</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAll() {
+            const total = inventory.length;
+            const borrowed = inventory.filter(i => i.status === 'ถูกยืม').length;
+            
+            document.getElementById('stat-total').innerHTML = `${total} <span style="font-size: 1rem; font-weight: 400;">รายการ</span>`;
+            document.getElementById('stat-borrowed').innerHTML = `${borrowed} <span style="font-size: 1rem; font-weight: 400;">รายการ</span>`;
+            document.getElementById('stat-available').innerHTML = `${total - borrowed} <span style="font-size: 1rem; font-weight: 400;">รายการ</span>`;
+
+            document.getElementById('featured-inventory').innerHTML = inventory.slice(0, 3).map(createItemCard).join('');
+            document.getElementById('all-inventory').innerHTML = inventory.map(createItemCard).join('');
+
+            const logsHtml = [...logs].reverse().map(log => `
+                <tr>
+                    <td>${log.date}</td>
+                    <td><span class="item-id" style="margin:0">${log.id}</span></td>
+                    <td>${log.name}</td>
+                    <td>${log.borrower}</td>
+                    <td>${log.dept}</td>
+                    <td>${log.due}</td>
+                    <td class="${log.status === 'ยังไม่คืน' ? 'log-status-pending' : 'log-status-returned'}">${log.status}</td>
+                    <td>
+                        ${log.status === 'ยังไม่คืน' 
+                            ? `<button class="btn" style="background:var(--success)" onclick="returnItem(${log.logId}, '${log.id}')">รับคืน</button>` 
+                            : '-'}
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('logs-table-body').innerHTML = logsHtml;
+        }
+
+        // --- ระบบ Modal ---
+        const modal = document.getElementById('borrowModal');
+        
+        function openModal(itemId) {
+            const item = inventory.find(i => i.id === itemId);
+            document.getElementById('modal-item-name').innerText = `${item.id} : ${item.name}`;
+            document.getElementById('modal-item-id').value = item.id;
+            document.getElementById('dueDate').valueAsDate = new Date();
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            document.getElementById('borrowerName').value = '';
+            document.getElementById('borrowerDept').value = '';
+        }
+
+        function submitBorrow() {
+            const id = document.getElementById('modal-item-id').value;
+            const borrower = document.getElementById('borrowerName').value;
+            const dept = document.getElementById('borrowerDept').value;
+            const dueDate = document.getElementById('dueDate').value;
+
+            if(!borrower || !dept || !dueDate) {
+                alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+                return;
+            }
+
+            const dateObj = new Date(dueDate);
+            const formattedDue = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear() + 543}`;
+            const today = new Date();
+            const formattedToday = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear() + 543}`;
+
+            const item = inventory.find(i => i.id === id);
+            item.status = 'ถูกยืม';
+
+            logs.push({
+                logId: Date.now(),
+                date: formattedToday,
+                id: item.id,
+                name: item.name,
+                borrower: borrower,
+                dept: dept,
+                due: formattedDue,
+                status: 'ยังไม่คืน'
+            });
+
+            saveData();
+            closeModal();
+            switchTab('logs');
+        }
+
+        function returnItem(logId, itemId) {
+            if(confirm('ยืนยันการรับพัสดุคืนเข้าระบบ?')) {
+                const log = logs.find(l => l.logId === logId);
+                if(log) log.status = 'คืนแล้ว';
+                const item = inventory.find(i => i.id === itemId);
+                if(item) item.status = 'ว่าง';
+                saveData();
+            }
+        }
+
+        function filterItems() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.item-card-filter').forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(query) ? '' : 'none';
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('inventory-view').classList.add('hidden');
+            document.getElementById('logs-view').classList.add('hidden');
+
+            const titles = { 'dashboard': 'ภาพรวมระบบ (Dashboard)', 'inventory': 'ทะเบียนพัสดุทั้งหมด', 'logs': 'ประวัติการยืม-คืน' };
+            document.getElementById('page-title').innerText = titles[tabId];
+            document.getElementById(`${tabId}-view`).classList.remove('hidden');
+        }
+
+        // รันฟังก์ชันตอนเปิดหน้า
+        renderAll();
+    </script>
+</body>
+</html>
